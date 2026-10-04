@@ -4,10 +4,13 @@ public static class MediaConstants
     ".jpg", ".png"
   ];
 
-  public static string[] SeasonImages { get; }
+  public static string[] DirectoryImages { get; }
+
+  public static string[] DirectoryImagesBackground { get; }
 
   static MediaConstants()
   {
-    SeasonImages = [.. imageExtensions.Select(i => $"this.image{i}")];
+    DirectoryImages           = [.. imageExtensions.Select(i => $"this.image{i}")];
+    DirectoryImagesBackground = [.. imageExtensions.Select(i => $"this.image-background{i}")];
   }
 }
