@@ -1,28 +1,23 @@
 using System.Globalization;
 using System.Text.Json;
+using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Providers;
 using MediaBrowser.Model.Providers;
 
-public class SeasonMetadataProvider : IRemoteMetadataProvider<Season, SeasonInfo> 
+public class SeasonMetadataProvider : DirectoryMetadataProviderBase<Season, SeasonMetadataJson>, ILocalMetadataProvider<Season> 
 {
   public string Name => "AK-Media-Library";
 
-  public Task<IEnumerable<RemoteSearchResult>> GetSearchResults(
-    SeasonInfo searchInfo, 
-    CancellationToken cancellationToken)
-  {
-    return Task.FromResult(Enumerable.Empty<RemoteSearchResult>());
-  }
-
   public async Task<MetadataResult<Season>> GetMetadata(
-    SeasonInfo info, 
+    ItemInfo info, 
+    IDirectoryService directoryService, 
     CancellationToken cancellationToken)
   {
     var result = new MetadataResult<Season>();
-    if (string.IsNullOrEmpty(info.Name) || string.IsNullOrEmpty(info.Path))
+    if (string.IsNullOrEmpty(info.Path))
     {
-      // Without name of path it is impossible for us to get the metadata
+      // Without the path it is impossible for us to get the metadata
       //
       return result;
     }
@@ -32,9 +27,9 @@ public class SeasonMetadataProvider : IRemoteMetadataProvider<Season, SeasonInfo
 
     // Here we fill the default set of metadata properties
     //
-    this.SetDefaultProperties(result, info);
+    this.SetDefaultProperties(result, info, directoryService);
 
-    var metadataJson = await this.GetSeasonMetadataJsonAsync(info.Path);
+    var metadataJson = await this.GetMetadataJsonAsync(info, directoryService);
     if (metadataJson is null)
     {
       // If there are no metadata file, then we just return the default metadata
@@ -47,24 +42,6 @@ public class SeasonMetadataProvider : IRemoteMetadataProvider<Season, SeasonInfo
     this.SetJsonProperties(result, metadataJson);
 
     return result;
-  }
-
-  public Task<HttpResponseMessage> GetImageResponse(
-    string url, 
-    CancellationToken cancellationToken)
-  {
-    throw new NotImplementedException();
-  }
-
-  private void SetDefaultProperties(
-    MetadataResult<Season> result,
-    SeasonInfo info)
-  {
-    ArgumentNullException.ThrowIfNull(result);
-    ArgumentNullException.ThrowIfNull(info);
-
-    result.Item.Name     = info.Name;
-    result.Item.SortName = info.Name;
   }
 
   private void SetJsonProperties(
@@ -80,20 +57,4 @@ public class SeasonMetadataProvider : IRemoteMetadataProvider<Season, SeasonInfo
       result.Item.Overview = string.Join(s, metadataJson.Summary.Select(i => i.Trim()));
     }
   }
-
-  private async Task<SeasonMetadataJson?> GetSeasonMetadataJsonAsync(
-      string path)
-  {
-    ArgumentException.ThrowIfNullOrEmpty(path);
-
-    var jsonPath = $"this.props.json";
-    if (!File.Exists(jsonPath))
-    {
-      return null;
-    }
-
-    await using var fs = new FileStream(jsonPath, FileMode.Open, FileAccess.Read);
-    return await JsonSerializer.DeserializeAsync<SeasonMetadataJson>(fs);
-  }
-
 }

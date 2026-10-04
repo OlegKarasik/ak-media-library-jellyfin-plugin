@@ -4,23 +4,17 @@ using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Providers;
 using MediaBrowser.Model.Providers;
 
-public class EpisodeMetadataProvider : IRemoteMetadataProvider<Episode, EpisodeInfo> 
+public class EpisodeMetadataProvider : FileJsonMetadataProviderBase<Episode, EpisodeMetadataJson>, ILocalMetadataProvider<Episode> 
 {
   public string Name => "AK-Media-Library";
 
-  public Task<IEnumerable<RemoteSearchResult>> GetSearchResults(
-    EpisodeInfo searchInfo, 
-    CancellationToken cancellationToken)
-  {
-    return Task.FromResult(Enumerable.Empty<RemoteSearchResult>());
-  }
-
   public async Task<MetadataResult<Episode>> GetMetadata(
-    EpisodeInfo info, 
+    ItemInfo info, 
+    IDirectoryService directoryService, 
     CancellationToken cancellationToken)
   {
     var result = new MetadataResult<Episode>();
-    if (string.IsNullOrEmpty(info.Name) || string.IsNullOrEmpty(info.Path))
+    if (string.IsNullOrEmpty(info.Path))
     {
       // Without name of path it is impossible for us to get the metadata
       //
@@ -32,9 +26,9 @@ public class EpisodeMetadataProvider : IRemoteMetadataProvider<Episode, EpisodeI
 
     // Here we fill the default set of metadata properties
     //
-    this.SetDefaultProperties(result, info);
+    this.SetDefaultProperties(result, info, directoryService);
 
-    var metadataJson = await this.GetEpisodeMetadataJsonAsync(info.Path);
+    var metadataJson = await this.GetMetadataJsonAsync(info, directoryService);
     if (metadataJson is null)
     {
       // If there are no metadata file, then we just return the default metadata
@@ -47,24 +41,6 @@ public class EpisodeMetadataProvider : IRemoteMetadataProvider<Episode, EpisodeI
     this.SetJsonProperties(result, metadataJson);
 
     return result;
-  }
-
-  public Task<HttpResponseMessage> GetImageResponse(
-    string url, 
-    CancellationToken cancellationToken)
-  {
-    throw new NotImplementedException();
-  }
-
-  private void SetDefaultProperties(
-    MetadataResult<Episode> result,
-    EpisodeInfo info)
-  {
-    ArgumentNullException.ThrowIfNull(result);
-    ArgumentNullException.ThrowIfNull(info);
-
-    result.Item.Name     = info.Name;
-    result.Item.SortName = info.Name;
   }
 
   private void SetJsonProperties(
@@ -100,20 +76,4 @@ public class EpisodeMetadataProvider : IRemoteMetadataProvider<Episode, EpisodeI
       result.Item.IndexNumberEnd = metadataJson.EndPosition;
     }
   }
-
-  private async Task<EpisodeMetadataJson?> GetEpisodeMetadataJsonAsync(
-      string path)
-  {
-    ArgumentException.ThrowIfNullOrEmpty(path);
-
-    var jsonPath = $"{path}.props.json";
-    if (!File.Exists(jsonPath))
-    {
-      return null;
-    }
-
-    await using var fs = new FileStream(jsonPath, FileMode.Open, FileAccess.Read);
-    return await JsonSerializer.DeserializeAsync<EpisodeMetadataJson>(fs);
-  }
-
 }

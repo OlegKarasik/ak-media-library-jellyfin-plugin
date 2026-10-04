@@ -11,5 +11,6 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     serviceCollection.AddTransient<SeriesMetadataProvider>();
     serviceCollection.AddTransient<SeasonMetadataProvider>();
     serviceCollection.AddTransient<EpisodeMetadataProvider>();
+    serviceCollection.AddTransient<SeasonImageProvider>();
   }
 }
