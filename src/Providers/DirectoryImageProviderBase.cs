@@ -16,10 +16,14 @@ public abstract class DirectoryImageProviderBase<TItemType> : ILocalImageProvide
     BaseItem item, 
     IDirectoryService directoryService)
   {
-    var files = directoryService.GetFileSystemEntries(item.Path);
-
     var result = new List<LocalImageInfo>();
 
+    if (string.IsNullOrEmpty(item.Path))
+    {
+      return result;
+    }
+
+    var files = directoryService.GetFileSystemEntries(item.Path);
     var image = files.FirstOrDefault(i => MediaConstants.DirectoryImages.Contains(i.Name));
     if (image is not null)
     {
